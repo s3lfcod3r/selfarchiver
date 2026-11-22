@@ -27,7 +27,7 @@
 
 Most archivers can only mirror a whole account. SelfArchiver connects to your **IMAP** mailboxes and archives **only what your rules select** — and can then delete it from the mailbox, so a free mailbox quota is enough. It is **not** a full-account mirror or mail server, and an independent implementation, not a fork of other archivers ([NOTICE.md](NOTICE.md)).
 
-Part of the **Self** family (SelfMailer, SelfStream, SelfDashboard …) — same design system, same deploy style (GHCR → Unraid).
+Part of the **Self** family (SelfMailer, SelfDashboard …) — same design system, same deploy style (GHCR → Unraid).
 
 > **TL;DR** — selective folders · rule-based filters · per-rule schedules · archive-then-delete · full-text search · single container · no external DB.
 
@@ -226,7 +226,7 @@ npm run typecheck # type-check both workspaces
 
 Die meisten Archivierer können nur ein ganzes Konto spiegeln. SelfArchiver verbindet sich mit deinen **IMAP**-Postfächern und archiviert **nur, was deine Regeln auswählen** — und kann es danach aus dem Postfach löschen, sodass ein kostenloses Postfach-Kontingent reicht. Es ist **kein** Komplett-Spiegel und kein Mailserver, sondern eine eigenständige Implementierung, kein Fork anderer Archivierer ([NOTICE.md](NOTICE.md)).
 
-Teil der **Self**-Familie (SelfMailer, SelfStream, SelfDashboard …) — gleiches Design-System, gleicher Deploy-Stil (GHCR → Unraid).
+Teil der **Self**-Familie (SelfMailer, SelfDashboard …) — gleiches Design-System, gleicher Deploy-Stil (GHCR → Unraid).
 
 > **Kurz** — gezielte Ordner · regelbasierte Filter · Zeitplan pro Regel · archivieren, dann löschen · Volltextsuche · ein Container · keine externe DB.
 
