@@ -68,6 +68,7 @@ export const sv: Record<string, string> = {
     'form.saveTest': 'Spara & testa',
     'form.savedButFailed': 'Sparat, men anslutningen misslyckades: {error}',
     'form.failedSave': 'Kunde inte spara',
+    'form.passwordAgain': 'Server eller användarnamn ändrat – ange lösenordet igen.',
 
     'rules.subtitle':
         'Varje regel arkiverar valda mappar enligt sitt eget schema — och kan även rensa dem från brevlådan.',

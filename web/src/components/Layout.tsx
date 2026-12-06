@@ -6,7 +6,7 @@ import { useTheme } from '../lib/theme.js';
 
 /** App shell: branded, collapsible sidebar + routed content area. */
 
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.0.1';
 const WEBSITE_URL = 'https://selfcoder.de';
 const REPO_URL = 'https://github.com/s3lfcod3r/selfarchiver';
 const KOFI_URL = 'https://ko-fi.com/s3lfcod3r';

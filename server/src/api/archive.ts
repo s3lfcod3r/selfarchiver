@@ -19,6 +19,18 @@ function safeArchivePath(emlPath: string): string | null {
     return abs;
 }
 
+/**
+ * Content-Disposition for a download with an arbitrary (mail-supplied) file
+ * name: an ASCII fallback plus the RFC 5987 UTF-8 form, so names with umlauts
+ * or other non-ASCII characters neither break the header nor inject into it.
+ */
+function contentDisposition(name: string): string {
+    const clean = name.replace(/[\r\n]/g, ' ').trim() || 'attachment';
+    const ascii = clean.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+    const encoded = encodeURIComponent(clean).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+    return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
 /** REST endpoints for browsing, searching and downloading archived emails. */
 
 const MAX_LIMIT = 200;
@@ -100,7 +112,8 @@ export function registerArchiveRoutes(app: FastifyInstance): void {
                 })),
             };
         } catch (err) {
-            return reply.code(500).send({ error: err instanceof Error ? err.message : 'Failed to read email' });
+            req.log.error({ err, id }, 'failed to read archived email');
+            return reply.code(500).send({ error: 'Failed to read email' });
         }
     });
 
@@ -116,12 +129,12 @@ export function registerArchiveRoutes(app: FastifyInstance): void {
             const atts = (parsed.attachments ?? []).filter((a) => a.filename || a.contentDisposition === 'attachment');
             const att = atts[Number(index)];
             if (!att || !att.content) return reply.code(404).send({ error: 'Attachment not found' });
-            const fileName = (att.filename ?? `attachment-${Number(index) + 1}`).replace(/[\r\n"]/g, '_');
             reply.header('Content-Type', att.contentType || 'application/octet-stream');
-            reply.header('Content-Disposition', `attachment; filename="${fileName}"`);
+            reply.header('Content-Disposition', contentDisposition(att.filename ?? `attachment-${Number(index) + 1}`));
             return reply.send(att.content);
         } catch (err) {
-            return reply.code(500).send({ error: err instanceof Error ? err.message : 'Failed to read attachment' });
+            req.log.error({ err, id, index }, 'failed to read attachment');
+            return reply.code(500).send({ error: 'Failed to read attachment' });
         }
     });
 

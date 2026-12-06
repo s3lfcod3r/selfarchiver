@@ -68,6 +68,7 @@ export const it: Record<string, string> = {
     'form.saveTest': 'Salva e prova',
     'form.savedButFailed': 'Salvato, ma la connessione non è riuscita: {error}',
     'form.failedSave': 'Salvataggio non riuscito',
+    'form.passwordAgain': 'Server o nome utente modificato: inserisci di nuovo la password.',
 
     'rules.subtitle':
         'Ogni regola archivia le cartelle scelte secondo la propria pianificazione — svuotandole facoltativamente dalla casella.',

@@ -19,8 +19,13 @@ async function main(): Promise<void> {
 
     // trustProxy so req.ip reflects the real client (via X-Forwarded-For) when
     // behind a reverse proxy — otherwise the login rate-limit would bucket every
-    // request under the single proxy IP.
-    const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: 8 * 1024 * 1024, trustProxy: true });
+    // request under the single proxy IP. Only trusted proxies (TRUST_PROXY,
+    // default: private networks) may set it, so internet clients cannot spoof it.
+    const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: 8 * 1024 * 1024, trustProxy: env.trustProxy });
+
+    if (env.authPassword && env.authPassword.length < 12) {
+        logger.warn('AUTH_PASSWORD is shorter than 12 characters — use a longer password, especially if the UI is reachable from the internet.');
+    }
     await app.register(cookie, { secret: env.secret });
 
     registerSecurityHeaders(app);

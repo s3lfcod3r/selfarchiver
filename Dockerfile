@@ -17,6 +17,8 @@ RUN npm ci
 # Build the frontend.
 COPY . .
 RUN npm run build --workspace=web
+# Drop build-only packages (TypeScript, Vite, …) so the runtime image ships less code.
+RUN npm prune --omit=dev
 
 # --- Runtime stage: slim image, server runs the TypeScript directly via tsx ---
 FROM node:22-bookworm-slim AS runtime

@@ -15,7 +15,7 @@
   <License>Proprietary - free for private self-hosting, see project LICENSE</License>
   <ExtraSearchTerms>mail email imap archive archiver backup eml retention sqlite</ExtraSearchTerms>
   <Requires>Existing e-mail accounts with IMAP access. Set a UI password unless the instance runs in a trusted private network only.</Requires>
-  <ExtraParams>--restart=unless-stopped</ExtraParams>
+  <ExtraParams>--restart=unless-stopped --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER --cap-add=SETUID --cap-add=SETGID</ExtraParams>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <DonateText>EN: Like the project? Support it on Ko-fi ☕ — DE: Gefällt dir das Projekt? Unterstütze es auf Ko-fi ☕</DonateText>

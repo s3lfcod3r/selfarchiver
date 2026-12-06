@@ -121,7 +121,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (res.status === 401) throw new ApiError('Unauthorized', 401);
     const text = await res.text();
     const data = text ? JSON.parse(text) : {};
-    if (!res.ok) throw new ApiError(data?.error ?? res.statusText, res.status);
+    if (!res.ok) throw new ApiError(data?.error ?? res.statusText, res.status, data?.code);
     return data as T;
 }
 
@@ -129,6 +129,8 @@ export class ApiError extends Error {
     constructor(
         message: string,
         public status: number,
+        /** Machine-readable error code from the server, e.g. PASSWORD_AGAIN. */
+        public code?: string,
     ) {
         super(message);
     }

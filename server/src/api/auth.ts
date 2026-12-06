@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { sign, unsign } from '../crypto.js';
 import { env } from '../env.js';
 
@@ -46,9 +46,20 @@ function sessionIdFromCookie(cookie: string | undefined): string | null {
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+// Global cap across all IPs: even if an attacker rotates (or spoofs) client IPs,
+// the total number of guesses per window stays bounded.
+const LOGIN_MAX_ATTEMPTS_GLOBAL = 100;
+const globalAttempts = { count: 0, resetAt: 0 };
 
 function loginRateLimited(ip: string): boolean {
     const now = Date.now();
+    if (now > globalAttempts.resetAt) {
+        globalAttempts.count = 0;
+        globalAttempts.resetAt = now + LOGIN_WINDOW_MS;
+    }
+    globalAttempts.count += 1;
+    if (globalAttempts.count > LOGIN_MAX_ATTEMPTS_GLOBAL) return true;
+
     const rec = loginAttempts.get(ip);
     if (!rec || now > rec.resetAt) {
         loginAttempts.set(ip, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
@@ -109,12 +120,33 @@ function crossOriginRequest(req: {
     return originHost !== host;
 }
 
+/**
+ * The API path a request is about, or null when it is not an API request.
+ *
+ * Never decide this from the raw `req.url`: the router percent-decodes the path
+ * before matching, so `/%61pi/emails` reaches the `/api/emails` handler while the
+ * raw URL does not start with `/api/`. We therefore use the matched route pattern
+ * (e.g. `/api/emails/:id`). For unmatched requests we fall back to the decoded,
+ * lower-cased raw path so encoded variants are treated as API requests too.
+ */
+function apiPath(req: FastifyRequest): string | null {
+    const route = req.routeOptions?.url;
+    if (route) return route.startsWith('/api/') ? route : null;
+    let raw = req.url.split('?')[0];
+    try {
+        raw = decodeURIComponent(raw);
+    } catch {
+        // malformed encoding: keep the raw path
+    }
+    return raw.toLowerCase().startsWith('/api/') ? raw : null;
+}
+
 export function registerAuth(app: FastifyInstance): void {
     startCleanup();
 
     app.addHook('preHandler', async (req, reply) => {
-        const path = req.url.split('?')[0];
-        if (!path.startsWith('/api/')) return;
+        const path = apiPath(req);
+        if (path === null) return;
 
         // CSRF guard for browser-driven, state-changing requests. Runs regardless
         // of whether AUTH_PASSWORD is set, and before the auth check.

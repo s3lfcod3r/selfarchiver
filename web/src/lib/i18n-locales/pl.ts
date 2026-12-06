@@ -68,6 +68,7 @@ export const pl: Record<string, string> = {
     'form.saveTest': 'Zapisz i testuj',
     'form.savedButFailed': 'Zapisano, ale połączenie nie powiodło się: {error}',
     'form.failedSave': 'Nie udało się zapisać',
+    'form.passwordAgain': 'Zmieniono serwer lub nazwę użytkownika – wprowadź ponownie hasło.',
 
     'rules.subtitle':
         'Każda reguła archiwizuje wybrane foldery według własnego harmonogramu — opcjonalnie usuwając je ze skrzynki.',

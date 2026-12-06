@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { decryptSecret, encryptSecret } from '../crypto.js';
-import { describeImapError, listFolders, testConnection, type ImapConnection } from '../imap.js';
+import { describeImapError, listFolders, normalizeHostPort, testConnection, type ImapConnection } from '../imap.js';
 import {
     createSource,
     deleteSource,
@@ -26,6 +26,16 @@ function connFromSource(id: string): ImapConnection | null {
         user: source.username,
         pass: decryptSecret(enc),
     };
+}
+
+/** True when host, port and username still point at the saved mailbox. */
+function sameServer(
+    stored: { host: string; port: number; username: string },
+    next: { host: string; port: number; username: string },
+): boolean {
+    const a = normalizeHostPort(stored.host, stored.port);
+    const b = normalizeHostPort(next.host, next.port);
+    return a.host.toLowerCase() === b.host.toLowerCase() && a.port === b.port && stored.username === next.username;
 }
 
 async function safeTest(conn: ImapConnection): Promise<{ ok: boolean; error: string | null }> {
@@ -72,6 +82,13 @@ export function registerSourceRoutes(app: FastifyInstance): void {
         const parsed = sourceInputSchema.safeParse(req.body);
         if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
         const d = parsed.data;
+        // Keeping the stored password is only allowed while it still goes to the
+        // same server + account; otherwise it could be redirected to any host.
+        const existing = getSource(id);
+        if (!existing) return reply.code(404).send({ error: 'Source not found' });
+        if (!d.password && !sameServer(existing, { host: d.host, port: d.port, username: d.username })) {
+            return reply.code(400).send({ error: 'Server or username changed — please enter the password again.', code: 'PASSWORD_AGAIN' });
+        }
         const updated = updateSource(id, {
             name: d.name,
             host: d.host,
@@ -107,15 +124,23 @@ export function registerSourceRoutes(app: FastifyInstance): void {
             password?: string;
         };
         if (!b.host || !b.username) return reply.code(400).send({ ok: false, error: 'Host and username required' });
+        const port = Number(b.port) || 993;
         let pass = b.password ?? '';
         if (!pass && b.id) {
+            // Never send the stored password to a server it was not saved for.
+            const stored = getSource(b.id);
+            if (!stored || !sameServer(stored, { host: b.host, port, username: b.username })) {
+                return reply
+                    .code(400)
+                    .send({ ok: false, error: 'Server or username changed — please enter the password again.', code: 'PASSWORD_AGAIN' });
+            }
             const enc = getSourcePasswordEnc(b.id);
             if (enc) pass = decryptSecret(enc);
         }
         if (!pass) return reply.code(400).send({ ok: false, error: 'Password required' });
         return safeTest({
             host: b.host,
-            port: Number(b.port) || 993,
+            port,
             secure: b.secure !== false,
             allowSelfSigned: Boolean(b.allowSelfSigned),
             user: b.username,

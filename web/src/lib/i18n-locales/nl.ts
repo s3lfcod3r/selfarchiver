@@ -68,6 +68,7 @@ export const nl: Record<string, string> = {
     'form.saveTest': 'Opslaan & testen',
     'form.savedButFailed': 'Opgeslagen, maar de verbinding is mislukt: {error}',
     'form.failedSave': 'Opslaan mislukt',
+    'form.passwordAgain': 'Server of gebruikersnaam gewijzigd – voer het wachtwoord opnieuw in.',
 
     'rules.subtitle':
         'Elke regel archiveert gekozen mappen volgens een eigen schema — en leegt ze desgewenst in de mailbox.',
