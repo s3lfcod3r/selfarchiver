@@ -5,6 +5,18 @@ services:
         build: .
         image: ghcr.io/s3lfcod3r/selfarchiver:latest
         container_name: selfarchiver
+        # Least privilege: only the capabilities the entrypoint needs to fix volume
+        # ownership and drop to the node user.
+        security_opt:
+            - no-new-privileges:true
+        cap_drop:
+            - ALL
+        cap_add:
+            - CHOWN
+            - DAC_OVERRIDE
+            - FOWNER
+            - SETUID
+            - SETGID
         restart: unless-stopped
         ports:
             - '${PORT:-3000}:3000'
@@ -21,6 +33,8 @@ services:
             TZ: ${TZ:-Europe/Berlin}
             CRON_TZ: ${CRON_TZ:-${TZ:-Europe/Berlin}}
             LOG_LEVEL: ${LOG_LEVEL:-info}
+            # Proxies allowed to set X-Forwarded-For (login rate limit). Default: private networks.
+            TRUST_PROXY: ${TRUST_PROXY:-}
         volumes:
             # Holds the SQLite database and the .eml archive.
             - ./data:/data

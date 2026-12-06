@@ -48,6 +48,17 @@ function resolveSecret(): string {
     return generated;
 }
 
+function resolveTrustProxy(value: string | undefined): boolean | string[] {
+    const v = value?.trim();
+    // "true" would trust any client's header — map it to the safe default instead.
+    if (!v || v === 'true') return ['loopback', 'linklocal', 'uniquelocal'];
+    if (v === 'false') return false;
+    return v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+}
+
 export const env = {
     port: Number(process.env.PORT ?? 3000),
     host: process.env.HOST ?? '0.0.0.0',
@@ -59,6 +70,13 @@ export const env = {
     authPassword: process.env.AUTH_PASSWORD?.trim() ?? '',
     /** Send the session cookie only over HTTPS. Enable when behind a TLS proxy. */
     cookieSecure: process.env.COOKIE_SECURE === 'true',
+    /**
+     * Which direct peers may set X-Forwarded-For (used for the login rate limit).
+     * Default: only proxies on loopback / private networks, so a client on the
+     * internet cannot pick its own IP. A comma-separated list of IPs/CIDRs is
+     * accepted, or "false" to ignore the header entirely.
+     */
+    trustProxy: resolveTrustProxy(process.env.TRUST_PROXY),
     /** Timezone used to evaluate per-rule cron schedules. */
     cronTimezone: process.env.CRON_TZ?.trim() || process.env.TZ?.trim() || 'UTC',
     logLevel: process.env.LOG_LEVEL ?? 'info',

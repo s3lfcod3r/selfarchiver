@@ -68,6 +68,7 @@ export const pt: Record<string, string> = {
     'form.saveTest': 'Guardar e testar',
     'form.savedButFailed': 'Guardado, mas a ligação falhou: {error}',
     'form.failedSave': 'Falha ao guardar',
+    'form.passwordAgain': 'Servidor ou nome de utilizador alterado – introduza novamente a palavra-passe.',
 
     'rules.subtitle':
         'Cada regra arquiva as pastas escolhidas segundo o seu próprio horário — podendo, opcionalmente, limpá-las da caixa de correio.',

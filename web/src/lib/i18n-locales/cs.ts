@@ -68,6 +68,7 @@ export const cs: Record<string, string> = {
     'form.saveTest': 'Uložit a otestovat',
     'form.savedButFailed': 'Uloženo, ale připojení selhalo: {error}',
     'form.failedSave': 'Uložení se nezdařilo',
+    'form.passwordAgain': 'Server nebo uživatelské jméno se změnilo – zadejte prosím heslo znovu.',
 
     'rules.subtitle':
         'Každé pravidlo archivuje vybrané složky podle vlastního plánu — volitelně je i vyprázdní ze schránky.',

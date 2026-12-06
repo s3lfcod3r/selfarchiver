@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader } from '../components/Layout.js';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Spinner, Toggle } from '../components/ui.js';
-import { api, type Source, type SourceFormValues } from '../lib/api.js';
+import { api, ApiError, type Source, type SourceFormValues } from '../lib/api.js';
 import { relativeTime } from '../lib/format.js';
 import { useI18n } from '../lib/i18n.js';
 
@@ -139,6 +139,11 @@ function SourceModal({
     const set = <K extends keyof SourceFormValues>(key: K, value: SourceFormValues[K]) =>
         setValues((v) => ({ ...v, [key]: value }));
 
+    const errorText = (err: unknown): string => {
+        if (err instanceof ApiError && err.code === 'PASSWORD_AGAIN') return t('form.passwordAgain');
+        return err instanceof Error ? err.message : t('form.failedSave');
+    };
+
     const testConnection = async () => {
         setTesting(true);
         setTestMsg(null);
@@ -146,7 +151,7 @@ function SourceModal({
             const r = await api.testConnection({ ...values, id: id ?? undefined });
             setTestMsg({ ok: r.ok, text: r.ok ? t('sources.testOk') : t('sources.testFailed', { error: r.error ?? '' }) });
         } catch (err) {
-            setTestMsg({ ok: false, text: err instanceof Error ? err.message : t('form.failedSave') });
+            setTestMsg({ ok: false, text: errorText(err) });
         } finally {
             setTesting(false);
         }
@@ -164,7 +169,7 @@ function SourceModal({
             }
             onSaved();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t('form.failedSave'));
+            setError(errorText(err));
         } finally {
             setBusy(false);
         }

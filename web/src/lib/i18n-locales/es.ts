@@ -68,6 +68,7 @@ export const es: Record<string, string> = {
     'form.saveTest': 'Guardar y probar',
     'form.savedButFailed': 'Guardado, pero la conexión falló: {error}',
     'form.failedSave': 'Error al guardar',
+    'form.passwordAgain': 'Servidor o usuario cambiado: vuelve a introducir la contraseña.',
 
     'rules.subtitle':
         'Cada regla archiva las carpetas elegidas según su propia programación — y, si quieres, las vacía del buzón.',

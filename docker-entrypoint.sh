@@ -8,6 +8,9 @@ set -e
 # and graceful shutdown reach the Node process unchanged).
 DATA_DIR="${DATA_DIR:-/data}"
 mkdir -p "$DATA_DIR"
-chown -R node:node "$DATA_DIR" 2>/dev/null || true
+# Only walk the whole (possibly large) archive when ownership is actually wrong.
+if [ "$(stat -c %u "$DATA_DIR")" != "$(id -u node)" ]; then
+    chown -R node:node "$DATA_DIR" 2>/dev/null || true
+fi
 
 exec gosu node npm start --workspace=server

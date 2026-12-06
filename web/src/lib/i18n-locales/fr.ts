@@ -68,6 +68,7 @@ export const fr: Record<string, string> = {
     'form.saveTest': 'Enregistrer et tester',
     'form.savedButFailed': 'Enregistré, mais la connexion a échoué : {error}',
     'form.failedSave': 'Échec de l\'enregistrement',
+    'form.passwordAgain': 'Serveur ou nom d\'utilisateur modifié – veuillez saisir à nouveau le mot de passe.',
 
     'rules.subtitle':
         'Chaque règle archive les dossiers choisis selon sa propre planification — en les vidant éventuellement de la boîte mail.',

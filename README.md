@@ -6,7 +6,7 @@
 *Selbstgehosteter E-Mail-Archivierer, der dein Postfach klein und deine Mails sicher hält — mit den Stellschrauben, die anderen Archivierern fehlen.*
 
 [![Build](https://github.com/s3lfcod3r/selfarchiver/actions/workflows/docker.yml/badge.svg)](https://github.com/s3lfcod3r/selfarchiver/actions/workflows/docker.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-33A78C)
+![Version](https://img.shields.io/badge/version-1.0.1-33A78C)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-8A9CAA)](LICENSE)
 ![Backend](https://img.shields.io/badge/backend-Node%20%2B%20Fastify-1F7763)
 ![Web](https://img.shields.io/badge/web-React%20%2B%20Vite-43D3AD)
@@ -142,6 +142,7 @@ Environment variables (no common prefix).
 | `AUTH_PASSWORD` | – | *(empty)* | Optional UI password. Empty = no auth, server binds to `127.0.0.1` only |
 | `HOST` | – | `0.0.0.0` | Bind address; without `AUTH_PASSWORD` only honoured if set explicitly |
 | `COOKIE_SECURE` | – | `false` | Set to `true` when serving over HTTPS (behind a TLS proxy) so the session cookie is only sent over secure connections (also enables HSTS) |
+| `TRUST_PROXY` | – | *(private networks)* | Which reverse proxies may set `X-Forwarded-For` (used for the login rate limit). Empty = loopback + private networks only; otherwise comma-separated IPs/CIDRs, or `false` |
 | `TZ` / `CRON_TZ` | – | `Europe/Berlin` | Timezone for cron schedules (compose/Unraid default; without Docker the code falls back to `UTC`) |
 | `DATA_DIR` | – | `/data` | SQLite DB + `.eml` archive location |
 | `DB_PATH` | – | `$DATA_DIR/selfarchiver.sqlite` | SQLite file |
@@ -341,6 +342,7 @@ Umgebungsvariablen (ohne gemeinsames Präfix).
 | `AUTH_PASSWORD` | – | *(leer)* | Optionales UI-Passwort. Leer = keine Anmeldung, Server bindet nur an `127.0.0.1` |
 | `HOST` | – | `0.0.0.0` | Bind-Adresse; ohne `AUTH_PASSWORD` nur wirksam, wenn ausdrücklich gesetzt |
 | `COOKIE_SECURE` | – | `false` | Auf `true` setzen, wenn über HTTPS (hinter einem TLS-Proxy) bereitgestellt, damit das Sitzungs-Cookie nur über sichere Verbindungen gesendet wird (aktiviert auch HSTS) |
+| `TRUST_PROXY` | – | *(private Netze)* | Welche Reverse-Proxys `X-Forwarded-For` setzen dürfen (für die Login-Bremse). Leer = nur Loopback + private Netze; sonst IPs/CIDRs mit Komma getrennt, oder `false` |
 | `TZ` / `CRON_TZ` | – | `Europe/Berlin` | Zeitzone für die Zeitpläne (Standard in compose/Unraid; ohne Docker fällt der Code auf `UTC` zurück) |
 | `DATA_DIR` | – | `/data` | Ort der SQLite-DB + des `.eml`-Archivs |
 | `DB_PATH` | – | `$DATA_DIR/selfarchiver.sqlite` | SQLite-Datei |

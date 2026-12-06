@@ -112,6 +112,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
         'form.saveTest': 'Save & test',
         'form.savedButFailed': 'Saved, but connection failed: {error}',
         'form.failedSave': 'Failed to save',
+        'form.passwordAgain': 'Server or username changed — please enter the password again.',
 
         'rules.subtitle':
             'Each rule archives chosen folders on its own schedule — optionally clearing them from the mailbox.',
@@ -326,6 +327,7 @@ const STRINGS: Record<Lang, Record<string, string>> = {
         'form.saveTest': 'Speichern & testen',
         'form.savedButFailed': 'Gespeichert, aber Verbindung fehlgeschlagen: {error}',
         'form.failedSave': 'Speichern fehlgeschlagen',
+        'form.passwordAgain': 'Server oder Benutzername geändert – bitte das Passwort erneut eingeben.',
 
         'rules.subtitle':
             'Jede Regel archiviert gewählte Ordner nach eigenem Zeitplan — optional werden sie aus dem Postfach gelöscht.',

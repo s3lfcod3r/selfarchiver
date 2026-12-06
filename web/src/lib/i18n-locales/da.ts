@@ -68,6 +68,7 @@ export const da: Record<string, string> = {
     'form.saveTest': 'Gem & test',
     'form.savedButFailed': 'Gemt, men forbindelsen mislykkedes: {error}',
     'form.failedSave': 'Kunne ikke gemme',
+    'form.passwordAgain': 'Server eller brugernavn ændret – indtast adgangskoden igen.',
 
     'rules.subtitle':
         'Hver regel arkiverer valgte mapper efter sin egen tidsplan — og kan valgfrit rydde dem fra postkassen.',
