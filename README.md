@@ -6,7 +6,7 @@
 *Selbstgehosteter E-Mail-Archivierer, der dein Postfach klein und deine Mails sicher hält — mit den Stellschrauben, die anderen Archivierern fehlen.*
 
 [![Build](https://github.com/s3lfcod3r/selfarchiver/actions/workflows/docker.yml/badge.svg)](https://github.com/s3lfcod3r/selfarchiver/actions/workflows/docker.yml)
-![Version](https://img.shields.io/badge/version-1.0.2-33A78C)
+![Version](https://img.shields.io/badge/version-1.0.3-33A78C)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-8A9CAA)](LICENSE)
 ![Backend](https://img.shields.io/badge/backend-Node%20%2B%20Fastify-1F7763)
 ![Web](https://img.shields.io/badge/web-React%20%2B%20Vite-43D3AD)

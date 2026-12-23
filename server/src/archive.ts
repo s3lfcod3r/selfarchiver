@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, open } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { simpleParser } from 'mailparser';
 import { env } from './env.js';
 import { emailByDedupeKey, insertEmail } from './repos/emails.js';
@@ -22,8 +22,21 @@ export interface ArchiveResult {
 // folders (e.g. a Gmail label + All Mail). Scoping per folder means every folder
 // copy gets its own archived row + .eml, so an `archive_delete` rule never
 // removes a folder's copy on the strength of a different folder's archive.
-function dedupeKey(sourceId: string, folder: string, messageId: string | null, raw: Buffer): string {
-    const basis = messageId && messageId.length > 0 ? messageId : createHash('sha256').update(raw).digest('hex');
+//
+// When the Message-ID already exists in this folder but with DIFFERENT content,
+// the key additionally includes a hash of the content. Without that, the UNIQUE
+// dedupe_key column would make INSERT OR IGNORE drop the new mail and the caller
+// (an archive_delete rule) would delete the source even though its content was
+// never archived. With the content-hash suffix both copies get their own row —
+// and a re-run of the same mail still finds its own row (same content hash), so
+// nothing is ever archived twice.
+function dedupeKey(sourceId: string, folder: string, messageId: string | null, raw: Buffer, contentHash?: string): string {
+    const basis =
+        messageId && messageId.length > 0
+            ? contentHash
+                ? `${messageId}:${contentHash}`
+                : messageId
+            : createHash('sha256').update(raw).digest('hex');
     return createHash('sha256').update(`${sourceId}:${folder}:${basis}`).digest('hex');
 }
 
@@ -40,16 +53,28 @@ export async function archiveMessage(params: {
     raw: Buffer;
 }): Promise<ArchiveResult> {
     const { sourceId, ruleId, runId, folder, envelope, raw } = params;
-    const key = dedupeKey(sourceId, folder, envelope.messageId, raw);
-    const existing = emailByDedupeKey(key);
-    if (existing) {
-        // The dedupe key is based on the Message-ID alone, which is attacker-
-        // forgeable and can collide between genuinely different mails. Before a
-        // caller (e.g. an `archive_delete` rule) treats this as "already archived",
-        // we verify that the stored copy really has the same content. Only then is
-        // it safe to skip/reuse; otherwise we archive it as its own message.
-        if (await storedContentMatches(existing.emlPath, raw)) {
-            return { archived: false, reason: 'duplicate', id: existing.id };
+    const contentHash = createHash('sha256').update(raw).digest('hex');
+    // Fast path: this exact content is already archived (re-run of the same mail).
+    let key = dedupeKey(sourceId, folder, envelope.messageId, raw, contentHash);
+    if (emailByDedupeKey(key)) {
+        return { archived: false, reason: 'duplicate' };
+    }
+    // Slow path: the Message-ID exists but possibly with other content. Then the
+    // plain key is taken and the stored copy's content is verified before anything
+    // is reported as a duplicate — an INSERT OR IGNORE drop alone must never be
+    // treated as "already archived".
+    if (envelope.messageId && envelope.messageId.length > 0) {
+        const plainKey = dedupeKey(sourceId, folder, envelope.messageId, raw);
+        if (plainKey !== key) {
+            const existing = emailByDedupeKey(plainKey);
+            if (existing) {
+                if (await storedContentMatches(existing.emlPath, raw)) {
+                    return { archived: false, reason: 'duplicate' };
+                }
+                // Different content under the same Message-ID: archive it under
+                // its own content-hashed key instead of dropping it.
+                key = dedupeKey(sourceId, folder, envelope.messageId, raw, contentHash);
+            }
         }
     }
 
@@ -66,10 +91,9 @@ export async function archiveMessage(params: {
     const month = String(dateForPath.getUTCMonth() + 1).padStart(2, '0');
 
     const relDir = join(sourceId, year, month);
-    // When the key is a Message-ID collision the deterministic name would overwrite
-    // the existing copy, so the content hash goes into the file name instead.
-    const nameSuffix = existing ? createHash('sha256').update(raw).digest('hex').slice(0, 12) : key.slice(0, 12);
-    const fileName = `${safeSegment(folder)}_${envelope.uid}_${nameSuffix}.eml`;
+    // The file name carries the key (content-hash variant on collision), so a
+    // Message-ID collision can never overwrite an existing copy.
+    const fileName = `${safeSegment(folder)}_${envelope.uid}_${key.slice(0, 12)}.eml`;
     const relPath = join(relDir, fileName);
 
     // Write the .eml to disk FIRST and fsync it, so the file is durably on disk
@@ -78,7 +102,12 @@ export async function archiveMessage(params: {
     // is harmless and gets reused on the next run via the identical path), never a
     // DB row without its file — which would let an `archive_delete` rule delete the
     // source mail even though the archived copy is missing.
-    const absPath = join(env.archiveDir, relPath);
+    // The resolved path must stay inside the archive dir (the DB rows are trusted,
+    // but the .eml filename is derived from a mail-supplied folder name).
+    const absPath = resolve(env.archiveDir, relPath);
+    if (absPath !== env.archiveDir && !absPath.startsWith(env.archiveDir + '/')) {
+        throw new Error('Refusing to write outside the archive directory');
+    }
     await mkdir(join(env.archiveDir, relDir), { recursive: true });
     const handle = await open(absPath, 'w');
     try {
@@ -110,7 +139,14 @@ export async function archiveMessage(params: {
         bodyText,
     });
     if (id === null) {
-        return { archived: false, reason: 'duplicate' };
+        // A concurrent run archived this exact message first. That is only a
+        // real duplicate when the stored content matches; otherwise keep
+        // archiving (different key) instead of reporting a false duplicate.
+        const row = emailByDedupeKey(key);
+        if (row && (await storedContentMatches(row.emlPath, raw))) {
+            return { archived: false, reason: 'duplicate' };
+        }
+        throw new Error('Dedupe conflict with different content');
     }
 
     return { archived: true, id };

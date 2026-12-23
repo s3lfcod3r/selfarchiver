@@ -1,4 +1,4 @@
-import cronParser from 'cron-parser';
+import { CronExpressionParser } from 'cron-parser';
 import cron, { type ScheduledTask } from 'node-cron';
 import { env } from '../env.js';
 import { logger } from '../logger.js';
@@ -21,7 +21,7 @@ export function isValidCron(expression: string): boolean {
 /** Next fire time for a cron expression, in epoch ms, or null if invalid. */
 export function nextRun(expression: string): number | null {
     try {
-        return cronParser.parseExpression(expression, { tz: env.cronTimezone }).next().getTime();
+        return CronExpressionParser.parse(expression, { tz: env.cronTimezone }).next().getTime();
     } catch {
         return null;
     }
