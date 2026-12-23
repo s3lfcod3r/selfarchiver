@@ -42,7 +42,7 @@ export async function runRule(rule: Rule, trigger: RunTrigger): Promise<Run> {
         throw new Error('Rule is already running');
     }
     running.add(rule.id);
-    const run = createRun(rule.id, trigger);
+    let run: Run | undefined;
     let scanned = 0;
     let archived = 0;
     let deleted = 0;
@@ -50,6 +50,10 @@ export async function runRule(rule: Rule, trigger: RunTrigger): Promise<Run> {
     let connInfo = '';
 
     try {
+        // createRun INSIDE the try: if the DB insert fails, the finally below
+        // still releases the running-lock. Previously a failing createRun left
+        // the rule id in the set forever, making every later run return 409.
+        run = createRun(rule.id, trigger);
         const source = getSource(rule.sourceId);
         const passwordEnc = getSourcePasswordEnc(rule.sourceId);
         if (!source || !passwordEnc) {
@@ -129,7 +133,7 @@ export async function runRule(rule: Rule, trigger: RunTrigger): Promise<Run> {
                     const result = await archiveMessage({
                         sourceId: rule.sourceId,
                         ruleId: rule.id,
-                        runId: run.id,
+                        runId: run!.id,
                         folder,
                         envelope: env,
                         raw,
@@ -149,13 +153,16 @@ export async function runRule(rule: Rule, trigger: RunTrigger): Promise<Run> {
         });
 
         setSourceStatus(rule.sourceId, 'ok', null);
-        finishRun(run.id, { status: 'success', scanned, archived, deleted, error: null, note });
+        finishRun(run!.id, { status: 'success', scanned, archived, deleted, error: null, note });
         logger.info({ ruleId: rule.id, scanned, archived, deleted, note }, 'rule run finished');
     } catch (err) {
         const message = describeImapError(err) + connInfo;
         if (rule.sourceId) setSourceStatus(rule.sourceId, 'error', message);
-        finishRun(run.id, { status: 'error', scanned, archived, deleted, error: message });
+        // run may still be undefined when createRun itself failed — then there
+        // is no row to finish, but the lock below is released either way.
+        if (run) finishRun(run.id, { status: 'error', scanned, archived, deleted, error: message });
         logger.error({ ruleId: rule.id, err: message }, 'rule run failed');
+        throw err instanceof Error ? err : new Error(String(err));
     } finally {
         running.delete(rule.id);
         // Trim the run history to the configured cap (newest kept).
@@ -169,5 +176,5 @@ export async function runRule(rule: Rule, trigger: RunTrigger): Promise<Run> {
     }
 
     // Return the finished record (status + counters), not the initial snapshot.
-    return getRun(run.id) ?? run;
+    return getRun(run!.id) ?? run!;
 }

@@ -9,6 +9,10 @@ import { db, initSchema } from './db.js';
 import { env } from './env.js';
 import { initScheduler } from './jobs/scheduler.js';
 import { logger } from './logger.js';
+import { cleanupOrphanedRuns } from './repos/runs.js';
+
+/** Hard cap for a graceful shutdown: after this we exit even if a run hangs. */
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 /**
  * Application entry point: prepare the database, build the HTTP server (API +
@@ -16,6 +20,10 @@ import { logger } from './logger.js';
  */
 async function main(): Promise<void> {
     initSchema();
+    // A crash/restart can leave runs stuck at status 'running' forever (no
+    // process is working on them anymore). Mark them as errors at startup so the
+    // UI does not show a phantom "running" entry for the rest of time.
+    cleanupOrphanedRuns();
 
     // trustProxy so req.ip reflects the real client (via X-Forwarded-For) when
     // behind a reverse proxy — otherwise the login rate-limit would bucket every
@@ -71,14 +79,33 @@ async function main(): Promise<void> {
 
     await app.listen({ port: env.port, host });
 
-    const shutdown = async (): Promise<void> => {
-        logger.info('shutting down');
-        await app.close();
-        db.close();
-        process.exit(0);
+    // Guard against double shutdown: a second SIGTERM (impatient operator or
+    // Docker) must not re-enter app.close() on an already-closed server.
+    let shuttingDown = false;
+    const shutdown = (signal: string): void => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        logger.info({ signal }, 'shutting down');
+        // Hard timeout: if app.close() hangs (e.g. an open IMAP socket), force
+        // exit instead of waiting for Docker's SIGKILL.
+        const timer = setTimeout(() => {
+            logger.error('shutdown timed out — forcing exit');
+            process.exit(1);
+        }, SHUTDOWN_TIMEOUT_MS);
+        timer.unref();
+        void (async () => {
+            try {
+                await app.close();
+                db.close();
+                process.exit(0);
+            } catch (err) {
+                logger.error({ err }, 'shutdown failed');
+                process.exit(1);
+            }
+        })();
     };
-    process.on('SIGTERM', () => void shutdown());
-    process.on('SIGINT', () => void shutdown());
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 main().catch((err) => {

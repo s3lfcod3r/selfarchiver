@@ -5,6 +5,10 @@ Neueste Version zuerst.
 
 ---
 
+## 1.0.2 · December 2026
+- 🇬🇧 Reliability & data-loss fixes: duplicate detection now verifies the stored message content (SHA-256) before an `archive_delete` rule may delete a source mail — a forged or colliding Message-ID can no longer cause deletion of a mail that was never archived; the rule run-lock is released even if creating the run record fails (no more permanent "already running" state); `PUT /api/rules/:id` validates the source (400 instead of a 500); graceful shutdown is hardened (double-signal guard, 10 s hard timeout) and runs orphaned by a crash are marked as errored at startup.
+- 🇩🇪 Zuverlässigkeits- & Datenverlust-Fixes: Die Duplikaterkennung prüft jetzt den Inhalt der gespeicherten Mail (SHA-256), bevor eine `archive_delete`-Regel eine Quelldatei löschen darf — eine gefälschte oder kollidierende Message-ID kann kein Mail mehr une-tragiert löschen lassen; der Run-Lock einer Regel wird auch bei fehlgeschlagenem Anlegen des Run-Datensatzes freigegeben (kein dauerhafter "already running"-Zustand mehr); `PUT /api/rules/:id` validiert die Quelle (400 statt 500); Graceful Shutdown abgesichert (Doppel-Signal-Schutz, 10 s Hard-Timeout) und nach einem Absturz verwaiste Runs werden beim Start als fehlerhaft markiert.
+
 ## 1.0.1 · December 2026
 - 🇬🇧 Security fixes: closed a login bypass via percent-encoded URLs, stored mailbox passwords can no longer be sent to a different server, X-Forwarded-For is only trusted from private-network proxies (new `TRUST_PROXY`) plus a global login limit; safer attachment downloads, hardened container (no-new-privileges, minimal capabilities, no build tools in the image) and updated dependencies.
 - 🇩🇪 Sicherheits-Fixes: Login-Umgehung über kodierte Adressen geschlossen, gespeicherte Postfach-Passwörter können nicht mehr an einen anderen Server geschickt werden, X-Forwarded-For wird nur noch von Proxys im privaten Netz akzeptiert (neu `TRUST_PROXY`) plus globale Login-Bremse; sicherere Anhang-Downloads, gehärteter Container (no-new-privileges, minimale Rechte, keine Bau-Werkzeuge im Image) und aktualisierte Abhängigkeiten.

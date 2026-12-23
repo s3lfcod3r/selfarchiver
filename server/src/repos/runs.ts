@@ -143,6 +143,18 @@ export function deleteAllRuns(): number {
 }
 
 /** Trim the run history to the newest `max` rows. `max <= 0` keeps everything. */
+/**
+ * Marks every run still stuck at 'running' as an error. Called once at startup:
+ * after a crash/restart no process is working on those runs anymore, so leaving
+ * them as 'running' would show phantom entries in the UI forever.
+ */
+export function cleanupOrphanedRuns(): number {
+    const info = db
+        .prepare("UPDATE runs SET status='error', finished_at=?, error='Interrupted by server restart' WHERE status='running'")
+        .run(Date.now());
+    return info.changes;
+}
+
 export function pruneRuns(max: number): number {
     if (max <= 0) return 0;
     const info = db

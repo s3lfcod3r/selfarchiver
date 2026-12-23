@@ -49,6 +49,14 @@ export function emailExists(dedupeKey: string): boolean {
     return row !== undefined;
 }
 
+/** The id + on-disk path of the row with this dedupe key, if any. */
+export function emailByDedupeKey(dedupeKey: string): { id: string; emlPath: string } | null {
+    const row = db
+        .prepare('SELECT id, eml_path AS emlPath FROM archived_emails WHERE dedupe_key = ?')
+        .get(dedupeKey) as { id: string; emlPath: string } | undefined;
+    return row ?? null;
+}
+
 export interface InsertEmailInput {
     sourceId: string;
     ruleId: string | null;

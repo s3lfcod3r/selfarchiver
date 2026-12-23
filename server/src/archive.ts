@@ -3,7 +3,7 @@ import { mkdir, open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { simpleParser } from 'mailparser';
 import { env } from './env.js';
-import { emailExists, insertEmail } from './repos/emails.js';
+import { emailByDedupeKey, insertEmail } from './repos/emails.js';
 import type { EnvelopeSummary } from './imap.js';
 
 /**
@@ -41,8 +41,16 @@ export async function archiveMessage(params: {
 }): Promise<ArchiveResult> {
     const { sourceId, ruleId, runId, folder, envelope, raw } = params;
     const key = dedupeKey(sourceId, folder, envelope.messageId, raw);
-    if (emailExists(key)) {
-        return { archived: false, reason: 'duplicate' };
+    const existing = emailByDedupeKey(key);
+    if (existing) {
+        // The dedupe key is based on the Message-ID alone, which is attacker-
+        // forgeable and can collide between genuinely different mails. Before a
+        // caller (e.g. an `archive_delete` rule) treats this as "already archived",
+        // we verify that the stored copy really has the same content. Only then is
+        // it safe to skip/reuse; otherwise we archive it as its own message.
+        if (await storedContentMatches(existing.emlPath, raw)) {
+            return { archived: false, reason: 'duplicate', id: existing.id };
+        }
     }
 
     const parsed = await simpleParser(raw);
@@ -58,7 +66,10 @@ export async function archiveMessage(params: {
     const month = String(dateForPath.getUTCMonth() + 1).padStart(2, '0');
 
     const relDir = join(sourceId, year, month);
-    const fileName = `${safeSegment(folder)}_${envelope.uid}_${key.slice(0, 12)}.eml`;
+    // When the key is a Message-ID collision the deterministic name would overwrite
+    // the existing copy, so the content hash goes into the file name instead.
+    const nameSuffix = existing ? createHash('sha256').update(raw).digest('hex').slice(0, 12) : key.slice(0, 12);
+    const fileName = `${safeSegment(folder)}_${envelope.uid}_${nameSuffix}.eml`;
     const relPath = join(relDir, fileName);
 
     // Write the .eml to disk FIRST and fsync it, so the file is durably on disk
@@ -103,6 +114,24 @@ export async function archiveMessage(params: {
     }
 
     return { archived: true, id };
+}
+
+/**
+ * Confirms that the archived copy at `emlPath` has the same content as `raw`.
+ * Only a byte-identical copy counts as a real duplicate. If the stored file is
+ * missing or unreadable we treat it as NOT matching: the caller then archives
+ * the message again instead of deleting the source on the strength of a row
+ * whose file is gone.
+ */
+async function storedContentMatches(emlPath: string, raw: Buffer): Promise<boolean> {
+    try {
+        const { readFile } = await import('node:fs/promises');
+        const stored = await readFile(join(env.archiveDir, emlPath));
+        if (stored.length !== raw.length) return false;
+        return createHash('sha256').update(stored).digest('hex') === createHash('sha256').update(raw).digest('hex');
+    } catch {
+        return false;
+    }
 }
 
 function stripHtml(html: string): string {
